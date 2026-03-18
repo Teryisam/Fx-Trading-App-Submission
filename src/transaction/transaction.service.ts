@@ -20,7 +20,15 @@ export class TransactionService {
     rate?: number;
     status?: string;
     reference?: string;
+    idempotencyKey?: string;
   }): Promise<Transaction> {
+    if (params.idempotencyKey) {
+      const existing = await this.transactionRepository.findOne({ where: { idempotencyKey: params.idempotencyKey } });
+      if (existing) {
+        return existing;
+      }
+    }
+
     const ref = params.reference ?? `${params.type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     const tx = this.transactionRepository.create({
@@ -32,6 +40,7 @@ export class TransactionService {
       rate: params.rate,
       status: params.status ?? 'SUCCESS',
       reference: ref,
+      idempotencyKey: params.idempotencyKey,
     });
 
     return this.transactionRepository.save(tx);

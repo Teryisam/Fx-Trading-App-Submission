@@ -36,6 +36,9 @@ export class Transaction {
   @Column({ unique: true, nullable: true })
   reference: string;
 
+  @Column({ unique: true, nullable: true })
+  idempotencyKey: string;
+
   @CreateDateColumn()
   createdAt: Date;
 }

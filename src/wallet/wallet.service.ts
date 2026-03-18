@@ -54,7 +54,7 @@ export class WalletService {
     };
   }
 
-  async fund(userId: number, currency: string, amount: number) {
+  async fund(userId: number, currency: string, amount: number, idempotencyKey?: string) {
     const user = await this.getUser(userId);
     const upperCurrency = this.ensureCurrency(currency);
 
@@ -80,13 +80,14 @@ export class WalletService {
         amount,
         toCurrency: upperCurrency,
         status: 'SUCCESS',
+        idempotencyKey,
       });
 
       return { currency: upperCurrency, balance: Number(balance.balance) };
     });
   }
 
-  async convert(userId: number, fromCurrency: string, toCurrency: string, amount: number) {
+  async convert(userId: number, fromCurrency: string, toCurrency: string, amount: number, idempotencyKey?: string) {
     const user = await this.getUser(userId);
     const from = this.ensureCurrency(fromCurrency);
     const to = this.ensureCurrency(toCurrency);
@@ -129,6 +130,7 @@ export class WalletService {
         toCurrency: to,
         rate,
         status: 'SUCCESS',
+        idempotencyKey,
       });
 
       return {
@@ -139,6 +141,27 @@ export class WalletService {
         rate,
       };
     });
+  }
+
+  async trade(userId: number, fromCurrency: string, toCurrency: string, amount: number, idempotencyKey?: string) {
+    const result = await this.convert(userId, fromCurrency, toCurrency, amount, idempotencyKey);
+    const user = await this.getUser(userId);
+
+    await this.transactionService.record({
+      user,
+      type: TransactionType.TRADE,
+      amount,
+      fromCurrency: fromCurrency.toUpperCase(),
+      toCurrency: toCurrency.toUpperCase(),
+      rate: result.rate,
+      status: 'SUCCESS',
+      idempotencyKey,
+    });
+
+    return {
+      ...result,
+      type: 'TRADE',
+    };
   }
 }
 

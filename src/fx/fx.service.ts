@@ -1,5 +1,6 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, Inject, HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
+import Redis from 'ioredis';
 import { lastValueFrom } from 'rxjs';
 import { AxiosResponse } from 'axios';
 
@@ -8,10 +9,25 @@ export class FxService {
   private cache: Record<string, { timestamp: number; rates: Record<string, number>; base: string }> = {};
   private cacheTtlMs = 60 * 1000;
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    @Inject('REDIS_CLIENT') private readonly redisClient: Redis,
+  ) {}
 
   async getRates(base = 'NGN'): Promise<Record<string, number>> {
     const key = base.toUpperCase();
+    const redisKey = `fx:rates:${key}`;
+
+    // check redis cache first
+    try {
+      const cached = await this.redisClient.get(redisKey);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (err) {
+      // ignore Redis errors and continue
+    }
+
     const entry = this.cache[key];
     const now = Date.now();
     if (entry && now - entry.timestamp < this.cacheTtlMs) {
@@ -26,6 +42,13 @@ export class FxService {
       }
       const rates = response.data.rates as Record<string, number>;
       this.cache[key] = { timestamp: now, rates, base: key };
+
+      try {
+        await this.redisClient.set(redisKey, JSON.stringify(rates), 'EX', 30);
+      } catch (err) {
+        // ignore
+      }
+
       return rates;
     } catch (err) {
       if (entry) {

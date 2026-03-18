@@ -8,6 +8,7 @@ import { User } from '../user/entities/user.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([Transaction, User])],
   providers: [TransactionService],
-  controllers: [TransactionController]
+  controllers: [TransactionController],
+  exports: [TransactionService],
 })
 export class TransactionModule {}

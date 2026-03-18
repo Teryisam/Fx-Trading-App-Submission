@@ -10,6 +10,7 @@ describe('FxService', () => {
       providers: [
         FxService,
         { provide: HttpService, useValue: { get: jest.fn() } },
+        { provide: 'REDIS_CLIENT', useValue: { get: jest.fn(), set: jest.fn() } },
       ],
     }).compile();
 

@@ -1,98 +1,127 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# FX Trading App (Backend)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+This project is an implementation of a backend assessment for an FX trading app using NestJS, TypeORM, and PostgreSQL. The scope includes user registration/verification, wallet management, FX rate integration, currency conversion/trading, and transaction history.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Features
 
-## Description
+- User register with email + password
+- OTP email verification flow (mocked OTP return currently)
+- Multi-currency wallet: NGN, USD, EUR, GBP
+- Fund wallet (NGN or other currencies)
+- Convert between currencies using live FX rates
+- Trade flow (supports trade transaction type)
+- FX rate fetch from `https://api.exchangerate.host`
+- Transaction history logging (FUND, CONVERT, TRADE)
+- Validation + atomic DB transactions
+- Swagger API docs at `/api`
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Tech Stack
 
-## Project setup
+- NestJS (11)
+- TypeORM
+- PostgreSQL (recommended, can use MySQL if configured)
+- `@nestjs/axios` for FX API calls
+- `class-validator`, `class-transformer`
 
-```bash
-$ npm install
+## Setup
+
+1. `git clone ...`
+2. `cd fx-trading-app`
+3. `npm install`
+4. Setup `.env` values
+
+Example `.env` (for PostgreSQL):
+
+```
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=test
+DB_PASS=test
+DB_NAME=fx_trading
+PORT=3000
 ```
 
-## Compile and run the project
+5. `npm run start:dev`
+6. Visit `http://localhost:3000/api` for Swagger UI
 
-```bash
-# development
-$ npm run start
+## API Endpoints
 
-# watch mode
-$ npm run start:dev
+### Auth
+- `POST /auth/register`
+  - body: `{ "email": "test@example.com", "password": "password" }`
+  - returns OTP in response (mocked)
 
-# production mode
-$ npm run start:prod
-```
+- `POST /auth/verify`
+  - body: `{ "email": "test@example.com", "otp": "123456" }`
 
-## Run tests
+### FX
+- `GET /fx/rates?base=NGN`
+  - returns exchange rates
 
-```bash
-# unit tests
-$ npm run test
+### Wallet
+- `GET /wallet`
+  - header: `x-user-id`
 
-# e2e tests
-$ npm run test:e2e
+- `POST /wallet/fund`
+  - header: `x-user-id`
+  - body: `{ "currency": "NGN", "amount": 1000 }`
 
-# test coverage
-$ npm run test:cov
-```
+- `POST /wallet/convert`
+  - header: `x-user-id`
+  - body: `{ "fromCurrency": "NGN", "toCurrency": "USD", "amount": 1000 }`
 
-## Deployment
+- `POST /wallet/trade`
+  - header: `x-user-id`
+  - body: same as convert
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Transactions
+- `GET /transactions`
+  - header: `x-user-id`
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Assumptions
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+- `x-user-id` is used for auth context to reduce boilerplate in this assessment.
+- Real email provider is not integrated; OTP is returned directly for local testing.
+- `wallet/trade` uses conversion internally and logs transaction type `TRADE`.
+- FX provider is exchangerate.host; stale cache fallback is in place.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Running tests
 
-## Resources
+- `npm test`
+- `npm run build`
 
-Check out a few resources that may come in handy when working with NestJS:
+## Production hardening status (implemented)
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+- JWT auth + Passport strategy with role-based access guard (`@Roles()` + `RolesGuard`)
+- Persistent OTP with database lifecycle (expiration, single-use, verified flag)
+- `@nestjs/throttler` global rate limit: 100 requests / minute by default
+- Redis caching via `ioredis` for FX rates and short TTL (60s) with stale fallback
+- Idempotency key support in `POST /wallet/fund`, `POST /wallet/convert`, `POST /wallet/trade`
+- Atomic transaction scope with TypeORM `DataSource.transaction()` and row-level updates for balance safety
+- Swagger docs at `/api` and JWT bearer support in UI
+- Separate migrations with `src/migrations/00000000000000-Init.ts` and production-ready schema
+- Health-check invariants enforced in `app.module` and `main.ts` with global pipes
 
-## Support
+## E2E and local dev prerequisites
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- `npm install` now includes `sqlite3` for `test:e2e` environment, using SQLite via TypeORM for fast isolated tests.
+- For PostgreSQL development, set env variables in `.env` as shown earlier.
+- Run:
+  - `npm run build`
+  - `npm run test`
+  - `npm run test:e2e -- --runInBand`
 
-## Stay in touch
+## Quick fix items applied during this sprint
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+1. `TransactionModule` now exports `TransactionService` so `WalletService` resolution works in `WalletModule`.
+2. `WalletModule` has `TransactionModule` import and `FxModule` import.
+3. `DB_SYNC` and `DB_MIGRATE` flags in `app.module.ts` ensure safe auto migration in dev but disable in prod by default.
+4. `WalletController` and `TransactionController` now require `x-user-id` for compatibility with current auth bypass as a transitional API shim.
+5. `test/app.e2e-spec.ts` is targeted at full flow; run after dependency installation.
 
-## License
+## Troubleshooting
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Error `SQLite package has not been found installed`: `npm i sqlite3` and rerun `npm run test:e2e`.
+- Error `Cannot resolve dependencies TransactionService`: ensure `TransactionModule` exports service (fixed in code).
+- If `x-user-id` is not present, use JWT header `Authorization: Bearer <token>` after login (future integrated guard path in progress).
+

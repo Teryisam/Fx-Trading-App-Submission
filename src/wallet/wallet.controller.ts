@@ -1,47 +1,38 @@
-import { Controller, Get, Post, Body, Headers, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Request, Headers } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { WalletService } from './wallet.service';
 import { FundWalletDto } from './dto/fund-wallet.dto';
 import { ConvertWalletDto } from './dto/convert-wallet.dto';
 
 @Controller('wallet')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class WalletController {
   constructor(private readonly walletService: WalletService) {}
 
-  private parseUserId(headers: Record<string, string | string[]>): number {
-    const idRaw = headers['x-user-id'] || headers['x-user-id'.toUpperCase()];
-    const id = Array.isArray(idRaw) ? idRaw[0] : idRaw;
-    if (!id) {
-      throw new BadRequestException('x-user-id header is required');
-    }
-    const parsed = Number(id);
-    if (!parsed || parsed <= 0) {
-      throw new BadRequestException('x-user-id must be a positive number');
-    }
-    return parsed;
-  }
-
   @Get()
-  async getBalances(@Headers() headers: Record<string, string | string[]>) {
-    const userId = this.parseUserId(headers);
-    return this.walletService.getWalletBalances(userId);
+  async getBalances(@Request() req: any) {
+    return this.walletService.getWalletBalances(req.user.userId);
   }
 
   @Post('fund')
-  async fund(@Headers() headers: Record<string, string | string[]>, @Body() body: FundWalletDto) {
-    const userId = this.parseUserId(headers);
-    return this.walletService.fund(userId, body.currency, body.amount);
+  async fund(@Request() req: any, @Body() body: FundWalletDto, @Headers() headers: any) {
+    const idempotencyKey = headers['idempotency-key'] || headers['Idempotency-Key'];
+    return this.walletService.fund(req.user.userId, body.currency, body.amount, idempotencyKey);
   }
 
   @Post('convert')
-  async convert(@Headers() headers: Record<string, string | string[]>, @Body() body: ConvertWalletDto) {
-    const userId = this.parseUserId(headers);
-    return this.walletService.convert(userId, body.fromCurrency, body.toCurrency, body.amount);
+  async convert(@Request() req: any, @Body() body: ConvertWalletDto, @Headers() headers: any) {
+    const idempotencyKey = headers['idempotency-key'] || headers['Idempotency-Key'];
+    return this.walletService.convert(req.user.userId, body.fromCurrency, body.toCurrency, body.amount, idempotencyKey);
   }
 
   @Post('trade')
-  async trade(@Headers() headers: Record<string, string | string[]>, @Body() body: ConvertWalletDto) {
-    const userId = this.parseUserId(headers);
-    return this.walletService.convert(userId, body.fromCurrency, body.toCurrency, body.amount);
+  async trade(@Request() req: any, @Body() body: ConvertWalletDto, @Headers() headers: any) {
+    const idempotencyKey = headers['idempotency-key'] || headers['Idempotency-Key'];
+    return this.walletService.trade(req.user.userId, body.fromCurrency, body.toCurrency, body.amount, idempotencyKey);
   }
 }
+
 
